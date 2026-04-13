@@ -2,6 +2,8 @@
 import argparse
 # 非同步執行核心
 import asyncio
+# 讀取環境變數
+import os
 # 合約快取時間戳
 import time
 # 日誌輸出
@@ -14,6 +16,8 @@ from datetime import datetime, timezone
 from collections import defaultdict
 # 型別註解
 from typing import Any, Dict, List, Optional, Tuple
+# 專案目錄下的 .env
+from pathlib import Path
 
 # Telegram HTTP 發送
 import aiohttp
@@ -24,6 +28,40 @@ import ccxt.async_support as ccxt
 urllib3.disable_warnings(urllib3.exceptions.NotOpenSSLWarning)
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - [%(levelname)s] - %(message)s")
 logger = logging.getLogger(__name__)
+
+
+def _load_env_file_manual(path: Path) -> None:
+    # 無 python-dotenv 時的簡易 .env 解析（KEY=VALUE，不覆寫已存在環境變數）
+    if not path.is_file():
+        return
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except OSError:
+        return
+    for line in raw.splitlines():
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        if "=" not in s:
+            continue
+        key, _, val = s.partition("=")
+        key = key.strip()
+        if not key or key in os.environ:
+            continue
+        val = val.strip()
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in "\"'":
+            val = val[1:-1]
+        os.environ[key] = val
+
+
+_env_path = Path(__file__).resolve().parent / ".env"
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv(_env_path)
+except ImportError:
+    _load_env_file_manual(_env_path)
+    logger.warning("未安裝 python-dotenv，已用簡易方式讀取 .env；建議執行 pip install -r requirements.txt")
 
 # 支援批次抓 funding 的交易所
 BULK_FUNDING_EXCHANGES: Tuple[str, ...] = ("binance", "bybit", "bitget", "gateio", "okx")
@@ -348,9 +386,9 @@ async def verify_cross_exchange_product(
         "(價差大於5%時商品可能不同)\n"]
     return True, "\n".join(lines)
 
-# [TG 配置] 填入你的資訊
-TG_BOT_TOKEN = "8683754424:AAGihuM0ofSgF_vrzpIUner4BgXp21rDqXU"
-TG_CHAT_ID = "960748494"
+# [TG 配置] 於 quant_trading_bot/.env 設定，或匯出環境變數
+TG_BOT_TOKEN = (os.getenv("TG_BOT_TOKEN") or "").strip()
+TG_CHAT_ID = (os.getenv("TG_CHAT_ID") or "").strip()
 
 async def send_telegram_msg(text: str):
     # 未配置 token 時直接略過（避免測試環境報錯）

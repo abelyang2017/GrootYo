@@ -17,6 +17,7 @@ env/
 # 環境變數與密鑰
 .env
 .env.*
+!.env.example
 
 # macOS / IDE
 .DS_Store
