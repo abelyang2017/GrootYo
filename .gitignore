@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# 虛擬環境（勿提交）
+venv/
+.venv/
+env/
+
+# 環境變數與密鑰
+.env
+.env.*
+
+# macOS / IDE
+.DS_Store
+.idea/
